@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title }}</title><link rel="stylesheet" href="/static/styles.css"></head>
+<body><header><div><span class="eyebrow">SUPPLY CHAIN PORTAL</span><h1>Distributor & Broker Search</h1><p>Search the latest purchasing request information without editing the source workbook.</p></div><button id="refresh" class="ghost">Refresh data</button></header>
+<main><section class="panel"><div class="section-title"><div><h2>Search filters</h2><p>Combine any filters. All selected criteria are applied together.</p></div><button id="clear" class="link">Clear all</button></div>
+<div class="filter-grid">
+<label>REQ#<input id="req" placeholder="Contains..."></label><label>Date from<input id="date_from" type="date"></label><label>Date to<input id="date_to" type="date"></label>
+<label>Requester<select id="requester"><option value="">All requesters</option></select></label><label>Plant<select id="plant"><option value="">All plants</option></select></label><label>Original Supplier<select id="original_supplier"><option value="">All suppliers</option></select></label>
+<label>Visteon Part Number<input id="visteon_part_number" placeholder="Contains..."></label><label>Manufacturer Part Number<input id="manufacturer_part_number" placeholder="Contains..."></label><label>MPN Alternate<input id="mpn_alternate" placeholder="Contains..."></label>
+<label>Alternative Supplier<select id="alternative_supplier"><option value="">All suppliers</option></select></label></div>
+<div class="actions"><button id="search" class="primary">Search</button><button id="export" class="secondary" disabled>Export to Excel</button><span id="status"></span></div><div id="chips" class="chips"></div></section>
+<section class="results panel"><div class="section-title"><div><h2>Results</h2><p id="summary">Run a search to display results.</p></div></div>
+<div id="table-wrap" class="table-wrap"><div class="empty">Use the filters above and select <b>Search</b>.</div></div></section></main>
+<div id="modal" class="modal hidden"><div class="modal-card"><h2>Export filtered results?</h2><p id="modal-text"></p><div id="modal-filters"></div><div class="modal-actions"><button id="cancel" class="secondary">Cancel</button><button id="confirm" class="primary">Generate Excel</button></div></div></div><div id="toast" class="toast hidden"></div><script src="/static/app.js"></script></body></html>
