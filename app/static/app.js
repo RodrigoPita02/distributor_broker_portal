@@ -51,7 +51,18 @@
   let optionsTimer = null;
   let toastTimer = null;
 
-  const el = (id) => document.getElementById(id);
+  const el = (id) => {
+    const node = document.getElementById(id);
+    if (!node) {
+      throw new Error(
+        `Missing UI element #${id}. Hard-refresh the page (Ctrl+F5) or pull the latest app.js/index.html.`
+      );
+    }
+    return node;
+  };
+
+  // Fail fast if an outdated app.js/HTML mix is being served from cache.
+  ["search", "summary", "table-wrap", "export", "chips", "banner"].forEach((id) => el(id));
 
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => ({
