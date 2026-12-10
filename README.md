@@ -92,6 +92,16 @@ Never commit secrets. `.env` is gitignored.
 
 ## 7. Local execution
 
+**Recommended on a new Windows PC** (creates venv, installs deps, creates `.env`, starts the app):
+
+```bat
+setup_and_run.bat
+```
+
+Double-click the file or run it from PowerShell/CMD in the project folder.
+
+Alternative shortcuts:
+
 ```bash
 # Windows
 run.bat
