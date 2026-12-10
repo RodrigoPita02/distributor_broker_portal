@@ -1,17 +1,104 @@
+"""Centralised application settings."""
+
+from __future__ import annotations
+
+from functools import lru_cache
 from pathlib import Path
+from typing import Literal
+
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+ROOT_DIR = Path(__file__).resolve().parents[1]
+
+
 class Settings(BaseSettings):
-    app_title: str = "Distributor & Broker Search"
+    app_env: Literal["development", "uat", "production"] = "development"
+    app_title: str = "Distributor & Broker Portal"
+    log_level: str = "INFO"
+
+    # Local workbook (development / offline fallback).
     excel_path: str = "data/Distributor_Broker_to_buy.xlsx"
     sheet_name: str = "Distributor_Broker to buy"
-    cache_seconds: int = 300
+
+    # Data source mode.
+    data_source: Literal["local", "sharepoint"] = "local"
+
+    # Microsoft Graph / SharePoint (application permissions).
+    graph_tenant_id: str = ""
+    graph_client_id: str = ""
+    graph_client_secret: str = ""
+    graph_use_managed_identity: bool = False
+    sharepoint_site_id: str = ""
+    sharepoint_drive_id: str = ""
+    sharepoint_file_path: str = ""
+    graph_timeout_seconds: float = 30.0
+    graph_retry_count: int = 3
+
+    # Cache / operational limits.
+    cache_ttl_seconds: int = 300
+    cache_dir: str = "data/cache"
     max_export_rows: int = 20000
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    max_page_size: int = 200
+
+    # Server
+    host: str = "127.0.0.1"
+    port: int = 8000
+    allowed_hosts: str = "*"
+    cors_origins: str = ""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    @field_validator("log_level")
+    @classmethod
+    def upper_log_level(cls, value: str) -> str:
+        return value.upper()
 
     @property
     def resolved_excel_path(self) -> Path:
-        p = Path(self.excel_path)
-        return p if p.is_absolute() else Path(__file__).resolve().parents[1] / p
+        path = Path(self.excel_path)
+        return path if path.is_absolute() else ROOT_DIR / path
 
-settings = Settings()
+    @property
+    def resolved_cache_dir(self) -> Path:
+        path = Path(self.cache_dir)
+        return path if path.is_absolute() else ROOT_DIR / path
+
+    @property
+    def resolved_log_dir(self) -> Path:
+        return ROOT_DIR / "logs"
+
+    @property
+    def sharepoint_configured(self) -> bool:
+        has_identity = self.graph_use_managed_identity or (
+            bool(self.graph_tenant_id)
+            and bool(self.graph_client_id)
+            and bool(self.graph_client_secret)
+        )
+        has_file = bool(self.sharepoint_site_id) and bool(self.sharepoint_file_path)
+        return has_identity and has_file
+
+    @property
+    def allowed_hosts_list(self) -> list[str]:
+        return [item.strip() for item in self.allowed_hosts.split(",") if item.strip()]
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        return [item.strip() for item in self.cors_origins.split(",") if item.strip()]
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env == "production"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()

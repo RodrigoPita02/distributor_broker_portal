@@ -1,12 +1,125 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title }}</title><link rel="stylesheet" href="/static/styles.css"></head>
-<body><header><div><span class="eyebrow">SUPPLY CHAIN PORTAL</span><h1>Distributor & Broker Search</h1><p>Search the latest purchasing request information without editing the source workbook.</p></div><button id="refresh" class="ghost">Refresh data</button></header>
-<main><section class="panel"><div class="section-title"><div><h2>Search filters</h2><p>Combine any filters. All selected criteria are applied together.</p></div><button id="clear" class="link">Clear all</button></div>
-<div class="filter-grid">
-<label>REQ#<input id="req" placeholder="Contains..."></label><label>Date from<input id="date_from" type="date"></label><label>Date to<input id="date_to" type="date"></label>
-<label>Requester<select id="requester"><option value="">All requesters</option></select></label><label>Plant<select id="plant"><option value="">All plants</option></select></label><label>Original Supplier<select id="original_supplier"><option value="">All suppliers</option></select></label>
-<label>Visteon Part Number<input id="visteon_part_number" placeholder="Contains..."></label><label>Manufacturer Part Number<input id="manufacturer_part_number" placeholder="Contains..."></label><label>MPN Alternate<input id="mpn_alternate" placeholder="Contains..."></label>
-<label>Alternative Supplier<select id="alternative_supplier"><option value="">All suppliers</option></select></label></div>
-<div class="actions"><button id="search" class="primary">Search</button><button id="export" class="secondary" disabled>Export to Excel</button><span id="status"></span></div><div id="chips" class="chips"></div></section>
-<section class="results panel"><div class="section-title"><div><h2>Results</h2><p id="summary">Run a search to display results.</p></div></div>
-<div id="table-wrap" class="table-wrap"><div class="empty">Use the filters above and select <b>Search</b>.</div></div></section></main>
-<div id="modal" class="modal hidden"><div class="modal-card"><h2>Export filtered results?</h2><p id="modal-text"></p><div id="modal-filters"></div><div class="modal-actions"><button id="cancel" class="secondary">Cancel</button><button id="confirm" class="primary">Generate Excel</button></div></div></div><div id="toast" class="toast hidden"></div><script src="/static/app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="app-header">
+    <div class="brand">
+      <p class="eyebrow">SUPPLY CHAIN / OPEN MARKET QUOTATION</p>
+      <h1>Distributor &amp; Broker Portal</h1>
+      <p class="subtitle">Search purchasing request information without editing the source workbook.</p>
+    </div>
+    <div class="header-meta" aria-live="polite">
+      <div class="status-block">
+        <span id="source-pill" class="pill pill-neutral">Checking source…</span>
+        <p id="last-updated" class="meta-text">Last update: —</p>
+      </div>
+      <button id="refresh" type="button" class="btn ghost" aria-label="Refresh source data">Refresh</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="panel" aria-labelledby="filters-title">
+      <div class="section-title">
+        <div>
+          <h2 id="filters-title">Search filters</h2>
+          <p>Combine any filters. All selected criteria are applied together.</p>
+        </div>
+        <button id="clear" type="button" class="btn link">Clear all</button>
+      </div>
+
+      <div class="filter-grid">
+        <label for="req">REQ#
+          <input id="req" name="req" type="search" placeholder="Contains…" autocomplete="off">
+        </label>
+        <label for="manufacturer_part_number">Manufacturer Part Number
+          <input id="manufacturer_part_number" name="manufacturer_part_number" type="search" placeholder="Contains…" autocomplete="off">
+        </label>
+        <label for="supplier">Supplier
+          <input id="supplier" name="supplier" type="search" placeholder="Contains…" autocomplete="off">
+        </label>
+        <label for="requester">Requester
+          <select id="requester" name="requester">
+            <option value="">All requesters</option>
+          </select>
+        </label>
+        <label for="plant">Plant
+          <select id="plant" name="plant">
+            <option value="">All plants</option>
+          </select>
+        </label>
+        <label for="date_from">Date from
+          <input id="date_from" name="date_from" type="date">
+        </label>
+        <label for="date_to">Date to
+          <input id="date_to" name="date_to" type="date">
+        </label>
+      </div>
+
+      <div class="action-bar">
+        <div class="action-left">
+          <button id="search" type="button" class="btn primary">Search</button>
+          <button id="export" type="button" class="btn secondary" disabled>Export to Excel</button>
+          <span id="active-filters" class="meta-text">No active filters</span>
+        </div>
+        <div class="action-right">
+          <span id="summary" class="summary" role="status">Run a search to display results.</span>
+        </div>
+      </div>
+      <div id="chips" class="chips" aria-label="Active filters"></div>
+      <div id="banner" class="banner hidden" role="status"></div>
+    </section>
+
+    <section class="panel results" aria-labelledby="results-title">
+      <div class="section-title">
+        <div>
+          <h2 id="results-title">Results</h2>
+          <p id="results-hint">Use the filters above and select Search.</p>
+        </div>
+        <label class="page-size" for="page-size">Rows per page
+          <select id="page-size" name="page_size">
+            <option value="25">25</option>
+            <option value="50" selected>50</option>
+            <option value="100">100</option>
+            <option value="200">200</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="table-wrap" class="table-wrap" tabindex="0">
+        <div class="empty-state">
+          <h3>Ready to search</h3>
+          <p>Apply one or more filters and select <strong>Search</strong> to load results.</p>
+        </div>
+      </div>
+
+      <div id="pager" class="pager hidden" aria-label="Pagination">
+        <button id="prev-page" type="button" class="btn secondary" disabled>Previous</button>
+        <span id="page-label">Page 1 of 1</span>
+        <button id="next-page" type="button" class="btn secondary" disabled>Next</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <h2 id="modal-title">Export filtered results?</h2>
+      <p id="modal-text"></p>
+      <div id="modal-filters"></div>
+      <div class="modal-actions">
+        <button id="cancel" type="button" class="btn secondary">Cancel</button>
+        <button id="confirm" type="button" class="btn primary">Generate Excel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
