@@ -7,6 +7,8 @@ import re
 from datetime import date, datetime
 from typing import Any
 
+from .columns import EXPORT_DECIMAL3_COLUMNS, EXPORT_INTEGER_COLUMNS
+
 # XML 1.0 illegal control characters (except tab, LF, CR).
 _ILLEGAL_XML_RE = re.compile(r"[\x00-\x08\x0B\x0C\x0E-\x1F]")
 
@@ -62,6 +64,28 @@ def parse_iso_date(value: Any) -> datetime | date | None:
         return None
 
 
+def _to_number(value: Any) -> int | float | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        if math.isnan(value) or math.isinf(value):
+            return None
+        return value
+    if isinstance(value, str):
+        text = sanitize_text(value).strip().replace(",", "")
+        if not text:
+            return None
+        try:
+            if re.fullmatch(r"[+-]?\d+", text):
+                return int(text)
+            return float(text)
+        except ValueError:
+            return None
+    return None
+
+
 def cell_for_export(header: str, value: Any) -> Any:
     """Convert stored values into Excel-safe cell values."""
     if value is None:
@@ -72,6 +96,14 @@ def cell_for_export(header: str, value: Any) -> Any:
         parsed = parse_iso_date(value)
         if parsed is not None:
             return parsed
+
+    if header in EXPORT_INTEGER_COLUMNS or header in EXPORT_DECIMAL3_COLUMNS:
+        number = _to_number(value)
+        if number is not None:
+            if header in EXPORT_INTEGER_COLUMNS:
+                return int(round(number))
+            return float(number)
+
     if isinstance(value, str):
         cleaned = sanitize_text(value).strip()
         return cleaned if cleaned != "" else None

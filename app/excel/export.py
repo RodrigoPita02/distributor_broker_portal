@@ -12,7 +12,13 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from .columns import DATE_COLUMNS, EXPORT_COLUMNS, EXPORT_EXCLUDE_COLUMNS
+from .columns import (
+    DATE_COLUMNS,
+    EXPORT_COLUMNS,
+    EXPORT_EXCLUDE_COLUMNS,
+    EXPORT_LEFT_ALIGN_COLUMNS,
+    EXPORT_NUMBER_FORMATS,
+)
 from .normalize import cell_for_export
 
 logger = logging.getLogger(__name__)
@@ -20,6 +26,8 @@ logger = logging.getLogger(__name__)
 HEADER_FILL = PatternFill("solid", fgColor="17365D")
 HEADER_FONT = Font(color="FFFFFF", bold=True)
 DATE_FORMAT = "m/d/yyyy"
+CENTER = Alignment(horizontal="center", vertical="center", wrap_text=True)
+LEFT = Alignment(horizontal="left", vertical="center", wrap_text=True)
 
 
 class ExportValidationError(ValueError):
@@ -56,26 +64,30 @@ def build_export_workbook(
     for row in rows:
         ws.append([cell_for_export(h, row.get(h)) for h in export_headers])
 
-    for cell in ws[1]:
-        cell.font = HEADER_FONT
-        cell.fill = HEADER_FILL
-        cell.alignment = Alignment(wrap_text=True, vertical="center")
+    for index, header in enumerate(export_headers, start=1):
+        header_alignment = LEFT if header in EXPORT_LEFT_ALIGN_COLUMNS else CENTER
+        header_cell = ws.cell(1, index)
+        header_cell.font = HEADER_FONT
+        header_cell.fill = HEADER_FILL
+        header_cell.alignment = header_alignment
 
     ws.freeze_panes = "A2"
     last_row = ws.max_row
     last_col = ws.max_column
     ws.auto_filter.ref = f"A1:{get_column_letter(last_col)}{last_row}"
 
-    for header in DATE_COLUMNS:
-        if header not in export_headers:
-            continue
-        col = export_headers.index(header) + 1
-        for cell in ws.iter_cols(min_col=col, max_col=col, min_row=2, max_row=last_row):
-            for item in cell:
-                if item.value is not None:
-                    item.number_format = DATE_FORMAT
-
     for index, header in enumerate(export_headers, start=1):
+        alignment = LEFT if header in EXPORT_LEFT_ALIGN_COLUMNS else CENTER
+        number_format = EXPORT_NUMBER_FORMATS.get(header)
+        if header in DATE_COLUMNS:
+            number_format = DATE_FORMAT
+
+        for row_idx in range(2, last_row + 1):
+            cell = ws.cell(row_idx, index)
+            cell.alignment = alignment
+            if number_format and cell.value is not None:
+                cell.number_format = number_format
+
         sample = [len(str(header))]
         for row in rows[:500]:
             value = row.get(header)

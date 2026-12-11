@@ -91,6 +91,28 @@ def test_export_dates_and_special_headers(repo):
     workbook.close()
 
 
+def test_export_number_formats_and_alignment(repo):
+    payload = repo.export({"req": "Q072637"}, max_rows=20000)
+    workbook = load_workbook(BytesIO(payload))
+    worksheet = workbook["Filtered Results"]
+    headers = [cell.value for cell in worksheet[1]]
+
+    def col(name: str) -> int:
+        return headers.index(name) + 1
+
+    assert worksheet.cell(2, col("PPV ($)")).number_format == "#,##0"
+    assert worksheet.cell(2, col("QTY Requested")).number_format == "#,##0"
+    assert worksheet.cell(2, col("Qty Available")).number_format == "#,##0"
+    assert worksheet.cell(2, col("Unit Price USD")).number_format == "#,##0.000"
+    assert worksheet.cell(2, col("Standard Cost")).number_format == "#,##0.000"
+
+    assert worksheet.cell(1, col("Plant")).alignment.horizontal == "center"
+    assert worksheet.cell(2, col("Plant")).alignment.horizontal == "center"
+    assert worksheet.cell(2, col("Comments")).alignment.horizontal == "left"
+    assert worksheet.cell(2, col("Comments from Requester")).alignment.horizontal == "left"
+    workbook.close()
+
+
 def test_export_validation_detects_header_mismatch():
     payload = build_export_workbook(
         ["REQ#", "Plant"],

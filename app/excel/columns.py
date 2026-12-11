@@ -78,3 +78,23 @@ NUMERIC_HINT_COLUMNS = {
     "Total Production Price ($)",
     "PPV ($)",
 }
+
+# Excel number formats for the exported workbook only.
+EXPORT_INTEGER_COLUMNS = {
+    "PPV ($)",
+    "QTY Requested",
+    "Qty Available",
+}
+EXPORT_DECIMAL3_COLUMNS = {
+    "Unit Price USD",
+    "Standard Cost",
+}
+EXPORT_NUMBER_FORMATS = {
+    **{column: "#,##0" for column in EXPORT_INTEGER_COLUMNS},
+    **{column: "#,##0.000" for column in EXPORT_DECIMAL3_COLUMNS},
+}
+# Keep comment text left-aligned; center everything else in the export.
+EXPORT_LEFT_ALIGN_COLUMNS = {
+    "Comments from Requester",
+    "Comments",
+}
