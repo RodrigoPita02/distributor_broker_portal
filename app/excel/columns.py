@@ -54,6 +54,18 @@ DISPLAY_COLUMNS = [
     "Comments",
 ]
 
+# Columns kept in memory/UI/search but omitted from the exported workbook only.
+EXPORT_EXCLUDE_COLUMNS = {
+    "REQ Status",
+    "Line Impact (in days)",
+    "Unit Price EUR",
+    "Total Broker Price ($)",
+    "Total Production Price ($)",
+}
+
+# Preserve relative order from DISPLAY_COLUMNS while dropping export-only exclusions.
+EXPORT_COLUMNS = [column for column in DISPLAY_COLUMNS if column not in EXPORT_EXCLUDE_COLUMNS]
+
 DATE_COLUMNS = {"Date of Request", "Quote date"}
 NUMERIC_HINT_COLUMNS = {
     "Line Impact (in days)",

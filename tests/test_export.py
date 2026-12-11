@@ -5,8 +5,9 @@ from io import BytesIO
 
 import pytest
 from openpyxl import load_workbook
+from openpyxl.utils import get_column_letter
 
-from app.excel.columns import DISPLAY_COLUMNS
+from app.excel.columns import DISPLAY_COLUMNS, EXPORT_COLUMNS, EXPORT_EXCLUDE_COLUMNS
 from app.excel.export import ExportValidationError, build_export_workbook, validate_export_bytes
 
 
@@ -19,14 +20,35 @@ def test_export_without_filters_is_valid(repo):
     assert workbook.sheetnames == ["Filtered Results", "Applied Filters"]
     worksheet = workbook["Filtered Results"]
     headers = [cell.value for cell in worksheet[1]]
-    assert headers == repo.headers
+    expected = [column for column in EXPORT_COLUMNS if column in repo.headers]
+    assert headers == expected
     assert all(column in DISPLAY_COLUMNS for column in headers)
     assert "Original Supplier" in headers
     assert "Alternative Supplier" in headers
     assert "MPN Alternate" in headers
+    for excluded in EXPORT_EXCLUDE_COLUMNS:
+        assert excluded not in headers
+        assert excluded in repo.headers  # still present in source/UI dataset
     assert worksheet.freeze_panes == "A2"
-    assert worksheet.auto_filter.ref
+    expected_filter = f"A1:{get_column_letter(len(headers))}{worksheet.max_row}"
+    assert worksheet.auto_filter.ref == expected_filter
     assert worksheet.max_row - 1 == repo.search({}, page=1, page_size=25)["total"]
+    workbook.close()
+
+
+def test_export_omits_yellow_reference_columns_only(repo):
+    payload = repo.export({"req": "Q072637"}, max_rows=20000)
+    workbook = load_workbook(BytesIO(payload))
+    headers = [cell.value for cell in workbook["Filtered Results"][1]]
+    assert headers == [column for column in EXPORT_COLUMNS if column in repo.headers]
+    assert "REQ Status" not in headers
+    assert "Line Impact (in days)" not in headers
+    assert "Unit Price EUR" not in headers
+    assert "Total Broker Price ($)" not in headers
+    assert "Total Production Price ($)" not in headers
+    assert "Unit Price USD" in headers
+    assert "PPV ($)" in headers
+    assert "Applied Filters" in workbook.sheetnames
     workbook.close()
 
 

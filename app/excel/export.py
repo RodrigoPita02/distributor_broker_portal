@@ -12,7 +12,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from .columns import DATE_COLUMNS, DISPLAY_COLUMNS
+from .columns import DATE_COLUMNS, EXPORT_COLUMNS, EXPORT_EXCLUDE_COLUMNS
 from .normalize import cell_for_export
 
 logger = logging.getLogger(__name__)
@@ -40,7 +40,13 @@ def build_export_workbook(
     if not rows:
         raise ValueError("No results match the selected filters. Nothing to export.")
 
-    export_headers = [h for h in headers if h in DISPLAY_COLUMNS] or list(headers)
+    # Export uses a dedicated column contract so source/UI columns can remain intact.
+    available = set(headers)
+    export_headers = [h for h in EXPORT_COLUMNS if h in available]
+    if not export_headers:
+        export_headers = [h for h in headers if h not in EXPORT_EXCLUDE_COLUMNS]
+    if not export_headers:
+        raise ValueError("No exportable columns are available for the current workbook.")
 
     wb = Workbook()
     ws = wb.active
@@ -129,7 +135,10 @@ def validate_export_bytes(
         results = workbook["Filtered Results"]
         headers = [cell.value for cell in next(results.iter_rows(min_row=1, max_row=1))]
         if headers != expected_headers:
-            raise ExportValidationError("Export headers do not match DISPLAY_COLUMNS contract.")
+            raise ExportValidationError("Export headers do not match EXPORT_COLUMNS contract.")
+        for excluded in EXPORT_EXCLUDE_COLUMNS:
+            if excluded in headers:
+                raise ExportValidationError(f"Excluded column unexpectedly present in export: {excluded}")
 
         data_rows = results.max_row - 1
         if data_rows != expected_rows:
