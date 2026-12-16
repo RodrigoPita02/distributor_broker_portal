@@ -66,13 +66,14 @@ if errorlevel 1 (
   echo [OK] DATA_SOURCE=local adicionado ao .env
 )
 
-REM --- 4) Excel local ---
-if not exist "data\Distributor_Broker_to_buy.xlsx" (
-  echo [AVISO] Nao encontrei data\Distributor_Broker_to_buy.xlsx
-  echo         Em modo local a app nao vai carregar dados.
-  echo         Confirma que fizeste pull completo do repositorio.
+REM --- 4) Excel source (UNC by default; local fixture for offline) ---
+echo [INFO] EXCEL_PATH padrao e UNC: \\pavpd086\S3C\Distributor_Broker to buy.xlsx
+echo        Se a partilha nao estiver acessivel neste PC, define no .env:
+echo        EXCEL_PATH=data/Distributor_Broker_to_buy.xlsx
+if exist "data\Distributor_Broker_to_buy.xlsx" (
+  echo [OK] Fixture local data\Distributor_Broker_to_buy.xlsx disponivel
 ) else (
-  echo [OK] Excel local encontrado
+  echo [AVISO] Fixture local ausente — necessario acesso UNC ou o ficheiro em data\
 )
 
 REM --- 5) Pastas runtime ---

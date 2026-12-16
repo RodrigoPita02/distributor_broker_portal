@@ -89,8 +89,18 @@ async def custom_http_exception_handler(request: Request, exc: HTTPException):
 def _friendly_error(exc: Exception) -> str:
     if isinstance(exc, DataUnavailableError):
         return str(exc)
+    if isinstance(exc, PermissionError):
+        return (
+            "Insufficient permissions to read the workbook. "
+            "The account running the application needs read access to the file share."
+        )
     if isinstance(exc, FileNotFoundError):
         return "Workbook source was not found."
+    if isinstance(exc, OSError):
+        return (
+            "Workbook source is temporarily unavailable "
+            "(network share may be offline or unreachable)."
+        )
     if isinstance(exc, ValueError):
         return str(exc)
     return "Unable to complete the request."

@@ -63,10 +63,12 @@ class HealthResponse(BaseModel):
     rows: int
     columns: int
     source_path: str | None = None
+    configured_excel_path: str | None = None
     source_version: str | None = None
     last_loaded: float | None = None
     last_success_at: float | None = None
     cache_stale: bool = False
+    source_reachable: bool | None = None
     sharepoint_configured: bool = False
     sharepoint_reachable: bool | None = None
     message: str | None = None

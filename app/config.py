@@ -11,20 +11,38 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 
+# Production workbook on the Visteon file share (UNC — never use mapped drives).
+DEFAULT_EXCEL_PATH = r"\\pavpd086\S3C\Distributor_Broker to buy.xlsx"
+DEFAULT_SHEET_NAME = "Distributor_Broker to buy"
+
+
+def resolve_path(value: str, *, base: Path = ROOT_DIR) -> Path:
+    """Resolve relative paths against the project root; keep UNC/absolute as-is."""
+    raw = (value or "").strip().strip('"').strip("'")
+    if not raw:
+        return base
+    # Normalise forward-slash UNC forms (e.g. //server/share/file.xlsx).
+    if raw.startswith("//") and not raw.startswith("\\\\"):
+        raw = "\\\\" + raw[2:].replace("/", "\\")
+    path = Path(raw)
+    if path.is_absolute() or raw.startswith("\\\\"):
+        return path
+    return base / path
+
 
 class Settings(BaseSettings):
     app_env: Literal["development", "uat", "production"] = "development"
     app_title: str = "Distributor & Broker Portal"
     log_level: str = "INFO"
 
-    # Local workbook (development / offline fallback).
-    excel_path: str = "data/Distributor_Broker_to_buy.xlsx"
-    sheet_name: str = "Distributor_Broker to buy"
+    # Workbook source (UNC share in production; override locally for offline work).
+    excel_path: str = DEFAULT_EXCEL_PATH
+    sheet_name: str = DEFAULT_SHEET_NAME
 
     # Data source mode.
     data_source: Literal["local", "sharepoint"] = "local"
 
-    # Microsoft Graph / SharePoint (application permissions).
+    # Microsoft Graph / SharePoint (application permissions — optional).
     graph_tenant_id: str = ""
     graph_client_id: str = ""
     graph_client_secret: str = ""
@@ -41,7 +59,7 @@ class Settings(BaseSettings):
     max_export_rows: int = 20000
     max_page_size: int = 200
 
-    # Server
+    # Server (bind to localhost when behind IIS reverse proxy).
     host: str = "127.0.0.1"
     port: int = 8000
     allowed_hosts: str = "*"
@@ -61,13 +79,11 @@ class Settings(BaseSettings):
 
     @property
     def resolved_excel_path(self) -> Path:
-        path = Path(self.excel_path)
-        return path if path.is_absolute() else ROOT_DIR / path
+        return resolve_path(self.excel_path)
 
     @property
     def resolved_cache_dir(self) -> Path:
-        path = Path(self.cache_dir)
-        return path if path.is_absolute() else ROOT_DIR / path
+        return resolve_path(self.cache_dir)
 
     @property
     def resolved_log_dir(self) -> Path:
